@@ -120,7 +120,11 @@ pub fn has_model(name: &str) -> bool {
 
     tags["models"]
         .as_array()
-        .is_some_and(|models| models.iter().any(|model| model["name"] == name))
+        .is_some_and(|models| {
+            models.iter().any(|model| {
+                model["name"] == name || model["name"] == format!("{name}:latest")
+            })
+        })
 }
 
 pub fn pull_model(name: &str, on_progress: &mut dyn FnMut(f32)) -> Result<(), String> {
