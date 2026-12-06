@@ -6,6 +6,21 @@ Todos los cambios importantes de KanniChan se anotan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-11-16
+
+### Añadido
+
+- Ajuste nuevo «Idioma de tu voz»: si siempre hablas el mismo idioma, Whisper no tiene que detectarlo y hace la mitad de trabajo por frase.
+
+### Cambiado
+
+- Menos carga sobre los juegos durante el stream: Whisper usa flash attention, KanniChan corre con prioridad por debajo de lo normal en Windows y la vista del Modo Streamer ya no se redibuja si no cambia nada.
+- Ollama, cuando lo arranca KanniChan, mantiene el modelo cargado en vez de recargarlo tras 5 minutos sin uso, y reserva memoria solo para un contexto corto y una petición.
+
+### Corregido
+
+- Con el modelo HY-MT1.5-1.8B elegido, KanniChan ya no abre el asistente de instalación en cada arranque como si faltara el modelo.
+
 ## [0.3.0] - 2026-11-15
 
 ### Añadido
@@ -34,6 +49,7 @@ Todos los cambios importantes de KanniChan se anotan aquí. El formato sigue
 - Interfaz en español, inglés y japonés según el idioma del sistema.
 - Versiones para Windows con NVIDIA (CUDA) y AMD (Vulkan). El runtime de CUDA se descarga desde NVIDIA en vez de ir incluido.
 
-[Unreleased]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...HEAD
+[0.4.0]: https://github.com/CrawKatt/KanniChan/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CrawKatt/KanniChan/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CrawKatt/KanniChan/releases/tag/v0.1.0

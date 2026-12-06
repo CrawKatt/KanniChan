@@ -6,6 +6,21 @@ KanniChanの主な変更はすべてここに記録します。書式は
 [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョン番号は
 [セマンティック バージョニング](https://semver.org/lang/ja/) に従います。
 
+## [0.4.0] - 2026-11-16
+
+### 追加
+
+- 新しい設定「話す言語」：いつも同じ言語で話すなら、Whisperが言語を判定せずに済み、1文あたりの処理が半分になります。
+
+### 変更
+
+- 配信中のゲームへの負荷を軽減：Whisperがflash attentionを使用し、WindowsではKanniChanの優先度を「通常以下」で実行し、配信モードの画面は変化がないときに再描画しなくなりました。
+- KanniChanが起動するOllamaは、5分間使わなくてもモデルを読み込んだままにし、短いコンテキストと1件のリクエスト分だけメモリを確保します。
+
+### 修正
+
+- HY-MT1.5-1.8Bを選んでいると、モデルがあるのに起動のたびにセットアップ画面が開いてしまう問題を修正しました。
+
 ## [0.3.0] - 2026-11-15
 
 ### 追加
@@ -34,6 +49,7 @@ KanniChanの主な変更はすべてここに記録します。書式は
 - システムの言語に合わせたスペイン語・英語・日本語のインターフェース。
 - Windows版はNVIDIA（CUDA）とAMD（Vulkan）の2種類。CUDAランタイムは同梱せず、NVIDIAからダウンロードします。
 
-[Unreleased]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...HEAD
+[0.4.0]: https://github.com/CrawKatt/KanniChan/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CrawKatt/KanniChan/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CrawKatt/KanniChan/releases/tag/v0.1.0
