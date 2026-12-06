@@ -21,6 +21,7 @@ fn main() {
     app::paths::move_legacy_folders();
     updater::release::remove_previous_version();
     app::locale::use_system_language();
+    app::process::give_way_to_games();
     setup_mode::components::add_whisper_gpu_runtime_to_dll_path();
 
     application().run(|cx| {

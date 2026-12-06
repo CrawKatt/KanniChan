@@ -65,7 +65,13 @@ pub fn ensure_running() -> Result<(), String> {
     let binary = binary().ok_or_else(|| t!("error.ollama_not_installed").to_string())?;
 
     let mut command = background_command(&binary);
-    command.arg("serve");
+
+    command
+        .arg("serve")
+        .env("OLLAMA_CONTEXT_LENGTH", "2048")
+        .env("OLLAMA_NUM_PARALLEL", "1")
+        .env("OLLAMA_MAX_LOADED_MODELS", "1")
+        .env("OLLAMA_KEEP_ALIVE", "-1");
 
     if let Some(install_dir) = Preferences::load().install_dir {
         command.env("OLLAMA_MODELS", install_dir.join("ollama-models"));

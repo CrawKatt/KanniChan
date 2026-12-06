@@ -15,7 +15,7 @@ use whisper_rs::{
 use crate::language::furigana;
 use crate::app::paths::path_setting;
 use crate::setup_mode::components::whisper_gpu_runtime_loadable;
-use crate::stream_mode::whisper_settings::WhisperSettings;
+use crate::stream_mode::whisper_settings::{SpeechLanguage, WhisperSettings};
 use crate::translate_mode::translate::{self, Direction, Translation};
 
 const DEFAULT_WHISPER_MODEL: &str = "whisper/ggml-large-v3-turbo-q5_0.bin";
@@ -86,10 +86,10 @@ fn listen(
         return Err(t!("error.whisper_gpu_runtime_missing").to_string());
     }
 
-    let context = WhisperContext::new_with_params(
-        &model,
-        WhisperContextParameters::default(),
-    )
+    let mut context_params = WhisperContextParameters::default();
+    context_params.flash_attn(true);
+
+    let context = WhisperContext::new_with_params(&model, context_params)
     .map_err(|error| t!("error.whisper_load", path = model.display(), error = error).to_string())?;
 
     let mut whisper = context
@@ -311,6 +311,24 @@ fn contains_voice(
         .map_err(|error| t!("error.whisper_failed", error = error).to_string())
 }
 
+fn sounds_japanese(
+    whisper: &mut WhisperState,
+    audio: &[f32],
+    threads: usize,
+) -> Result<bool, whisper_rs::WhisperError> {
+    whisper.pcm_to_mel(audio, threads)?;
+
+    let (_, probabilities) = whisper.lang_detect(0, threads)?;
+
+    let probability_of = |language: &str| {
+        whisper_rs::get_lang_id(language)
+            .and_then(|id| probabilities.get(id as usize).copied())
+            .unwrap_or(0.0)
+    };
+
+    Ok(probability_of("ja") > probability_of("es"))
+}
+
 fn transcribe(
     whisper: &mut WhisperState,
     audio: &[f32],
@@ -319,21 +337,11 @@ fn transcribe(
     let threads = settings.threads as usize;
     let whisper_error = |error: whisper_rs::WhisperError| t!("error.whisper_failed", error = error).to_string();
 
-    whisper
-        .pcm_to_mel(audio, threads)
-        .map_err(whisper_error)?;
-
-    let (_, probabilities) = whisper
-        .lang_detect(0, threads)
-        .map_err(whisper_error)?;
-
-    let probability_of = |language: &str| {
-        whisper_rs::get_lang_id(language)
-            .and_then(|id| probabilities.get(id as usize).copied())
-            .unwrap_or(0.0)
+    let is_japanese = match settings.language {
+        SpeechLanguage::Japanese => true,
+        SpeechLanguage::Spanish => false,
+        SpeechLanguage::Auto => sounds_japanese(whisper, audio, threads).map_err(whisper_error)?,
     };
-
-    let is_japanese = probability_of("ja") > probability_of("es");
 
     let strategy = match settings.beam_size as i32 {
         1 => SamplingStrategy::Greedy { best_of: 1 },

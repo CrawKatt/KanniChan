@@ -9,6 +9,35 @@ pub struct WhisperSettings {
     pub max_segment_ms: f64,
     pub threads: f64,
     pub beam_size: f64,
+    pub language: SpeechLanguage,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub enum SpeechLanguage {
+    #[default]
+    Auto,
+    Spanish,
+    Japanese,
+}
+
+impl SpeechLanguage {
+    pub const ALL: [SpeechLanguage; 3] = [
+        SpeechLanguage::Auto,
+        SpeechLanguage::Spanish,
+        SpeechLanguage::Japanese,
+    ];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            SpeechLanguage::Auto => "auto",
+            SpeechLanguage::Spanish => "es",
+            SpeechLanguage::Japanese => "ja",
+        }
+    }
+
+    fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|language| language.id() == id)
+    }
 }
 
 impl Default for WhisperSettings {
@@ -21,6 +50,7 @@ impl Default for WhisperSettings {
             max_segment_ms: 12_000.,
             threads: 4.,
             beam_size: 1.,
+            language: SpeechLanguage::Auto,
         }
     }
 }
@@ -129,6 +159,11 @@ impl WhisperSettings {
             }
         }
 
+        settings.language = saved["language"]
+            .as_str()
+            .and_then(SpeechLanguage::from_id)
+            .unwrap_or_default();
+
         settings
     }
 
@@ -138,6 +173,8 @@ impl WhisperSettings {
         for field in Field::ALL {
             saved[field.key()] = json!(field.get(self));
         }
+
+        saved["language"] = json!(self.language.id());
 
         saved
     }
@@ -155,10 +192,14 @@ mod tests {
         assert_eq!(WhisperSettings::from_json(&settings.to_json()), settings);
         assert_eq!(settings.end_of_speech_ms, 950.);
 
-        let saved = json!({ "speech_threshold": 9.0, "beam_size": "five" });
+        settings.language = SpeechLanguage::Japanese;
+        assert_eq!(WhisperSettings::from_json(&settings.to_json()), settings);
+
+        let saved = json!({ "speech_threshold": 9.0, "beam_size": "five", "language": "fr" });
         let loaded = WhisperSettings::from_json(&saved);
 
         assert_eq!(loaded.speech_threshold, 0.2);
         assert_eq!(loaded.beam_size, WhisperSettings::default().beam_size);
+        assert_eq!(loaded.language, SpeechLanguage::Auto);
     }
 }

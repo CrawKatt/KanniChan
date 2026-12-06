@@ -138,7 +138,7 @@ impl StreamerView {
                 }
 
                 let still_open = this.update(cx, |view, cx| {
-                    if view.session == session && view.streamer.is_some() {
+                    if view.session == session && view.streamer.is_some() && !received.is_empty() {
                         for event in received {
                             view.handle_event(event, cx);
                         }

@@ -359,6 +359,26 @@ settings.whisper_title:
   en: "Speech recognition (Whisper)"
   es: "Reconocimiento de voz (Whisper)"
   ja: "音声認識（Whisper）"
+whisper.language:
+  en: "Your voice's language"
+  es: "Idioma de tu voz"
+  ja: "話す言語"
+whisper.language_help:
+  en: "If you always speak the same language, pick it: Whisper skips detecting it and does half the work per sentence."
+  es: "Si siempre hablas el mismo idioma, elígelo: Whisper no tiene que detectarlo y hace la mitad de trabajo por frase."
+  ja: "いつも同じ言語で話すなら選んでください。Whisperが言語を判定しなくて済み、1文あたりの処理が半分になります。"
+whisper.language_auto:
+  en: "Automatic"
+  es: "Automático"
+  ja: "自動"
+whisper.language_es:
+  en: "Spanish"
+  es: "Español"
+  ja: "スペイン語"
+whisper.language_ja:
+  en: "Japanese"
+  es: "Japonés"
+  ja: "日本語"
 whisper.speech_threshold:
   en: "Speech threshold"
   es: "Umbral de voz"

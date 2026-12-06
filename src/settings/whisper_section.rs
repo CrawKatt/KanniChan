@@ -1,11 +1,12 @@
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::radio::{Radio, RadioGroup};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::*;
 
 use crate::app::preferences::Preferences;
 use crate::app::widgets::SECONDARY_TEXT_SIZE;
-use crate::stream_mode::whisper_settings::{Field, WhisperSettings};
+use crate::stream_mode::whisper_settings::{Field, SpeechLanguage, WhisperSettings};
 
 const DESCRIPTION_TEXT_SIZE: f32 = 15.;
 const SLIDER_WIDTH: f32 = 220.;
@@ -90,6 +91,52 @@ impl WhisperSection {
         self.save(cx);
     }
 
+    fn select_language(&mut self, index: usize, cx: &mut Context<Self>) {
+        if let Some(language) = SpeechLanguage::ALL.get(index) {
+            self.settings.language = *language;
+            self.save(cx);
+        }
+    }
+
+    fn render_language_row(&self, muted: Hsla, cx: &mut Context<Self>) -> Div {
+        let text = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .min_w_0()
+            .child(t!("whisper.language").to_string())
+            .child(
+                div()
+                    .text_size(px(DESCRIPTION_TEXT_SIZE))
+                    .text_color(muted)
+                    .child(t!("whisper.language_help").to_string()),
+            );
+
+        let selected = SpeechLanguage::ALL
+            .iter()
+            .position(|language| *language == self.settings.language);
+
+        let options = SpeechLanguage::ALL.iter().map(|language| {
+            let id = language.id();
+
+            Radio::new(SharedString::from(format!("speech-language-{id}")))
+                .label(t!(format!("whisper.language_{id}")).to_string())
+        });
+
+        let picker = RadioGroup::horizontal("speech-language")
+            .selected_index(selected)
+            .children(options)
+            .on_change(cx.listener(|section, index: &usize, _, cx| section.select_language(*index, cx)));
+
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap_6()
+            .child(text)
+            .child(div().flex_shrink_0().child(picker))
+    }
+
     fn render_row(&self, field: Field, slider: &Entity<SliderState>, muted: Hsla) -> Div {
         let key = field.key();
 
@@ -138,6 +185,8 @@ impl Render for WhisperSection {
         let muted = cx.theme().muted_foreground;
         let danger = cx.theme().danger;
 
+        let language_row = self.render_language_row(muted, cx);
+
         let rows: Vec<Div> = self
             .sliders
             .iter()
@@ -162,6 +211,7 @@ impl Render for WhisperSection {
             .flex_col()
             .gap_4()
             .text_size(px(SECONDARY_TEXT_SIZE))
+            .child(language_row)
             .children(rows)
             .child(footer)
             .children(
