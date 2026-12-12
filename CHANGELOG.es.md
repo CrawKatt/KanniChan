@@ -6,6 +6,12 @@ Todos los cambios importantes de KanniChan se anotan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-11
+
+### Cambiado
+
+- La traducción usa los nuevos modelos Hy-MT3 de Tencent (Hy-MT3-7B y Hy-MT3-1.8B), con menos errores y omisiones. En el primer arranque tras actualizar, el asistente descarga el modelo nuevo; se mantiene el tamaño que tenías elegido.
+
 ## [0.4.0] - 2026-11-16
 
 ### Añadido
@@ -49,6 +55,7 @@ Todos los cambios importantes de KanniChan se anotan aquí. El formato sigue
 - Interfaz en español, inglés y japonés según el idioma del sistema.
 - Versiones para Windows con NVIDIA (CUDA) y AMD (Vulkan). El runtime de CUDA se descarga desde NVIDIA en vez de ir incluido.
 
+[0.5.0]: https://github.com/CrawKatt/KanniChan/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/CrawKatt/KanniChan/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CrawKatt/KanniChan/compare/v0.1.0...v0.2.0

@@ -6,6 +6,12 @@ KanniChanの主な変更はすべてここに記録します。書式は
 [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョン番号は
 [セマンティック バージョニング](https://semver.org/lang/ja/) に従います。
 
+## [0.5.0] - 2026-12-11
+
+### 変更
+
+- 翻訳にTencentの新しいHy-MT3モデル（Hy-MT3-7B と Hy-MT3-1.8B）を使うようになり、誤訳や訳抜けが減りました。アップデート後の初回起動時に、セットアップが新しいモデルをダウンロードします。選んでいたサイズはそのまま引き継がれます。
+
 ## [0.4.0] - 2026-11-16
 
 ### 追加
@@ -49,6 +55,7 @@ KanniChanの主な変更はすべてここに記録します。書式は
 - システムの言語に合わせたスペイン語・英語・日本語のインターフェース。
 - Windows版はNVIDIA（CUDA）とAMD（Vulkan）の2種類。CUDAランタイムは同梱せず、NVIDIAからダウンロードします。
 
+[0.5.0]: https://github.com/CrawKatt/KanniChan/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/CrawKatt/KanniChan/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CrawKatt/KanniChan/compare/v0.1.0...v0.2.0
