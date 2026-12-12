@@ -236,13 +236,13 @@ size.ollama:
   es: "1,5 GB"
   ja: "1.5 GB"
 size.model_large:
-  en: "4.6 GB"
-  es: "4,6 GB"
-  ja: "4.6 GB"
+  en: "4.8 GB"
+  es: "4,8 GB"
+  ja: "4.8 GB"
 size.model_small:
-  en: "1 GB"
-  es: "1 GB"
-  ja: "1 GB"
+  en: "1.3 GB"
+  es: "1,3 GB"
+  ja: "1.3 GB"
 size.whisper:
   en: "570 MB"
   es: "570 MB"

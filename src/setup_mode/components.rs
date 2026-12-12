@@ -256,11 +256,9 @@ fn install_translation_model(report: &mut dyn FnMut(Step)) -> Result<(), String>
         report(Step::Downloading(fraction))
     })?;
 
-    if let Some((template, stop)) = model.fixed_template() {
-        ollama::create_model(model.ollama_name(), model.source(), template, stop)?;
-    }
+    let (template, stop) = model.template();
 
-    Ok(())
+    ollama::create_model(model.ollama_name(), model.source(), template, stop)
 }
 
 fn whisper_gpu_dll_folder(file: &PinnedFile) -> PathBuf {

@@ -76,8 +76,8 @@ fn ask_model(text: &str, target_language: &str) -> Result<String, String> {
     let model = model_name();
 
     let prompt = format!(
-        "Translate the following segment into {target_language}, \
-         without additional explanation.\n\n{text}"
+        "Translate the following text into {target_language}. \
+         Note that you should only output the translated result without any additional explanation:\n\n{text}"
     );
 
     let request = json!({
