@@ -6,6 +6,17 @@ Todos los cambios importantes de KanniChan se anotan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-30
+
+### Añadido
+
+- En Ajustes puedes elegir entre Whisper y TinyASR para los modos Streamer y Overlay. Whisper sigue siendo el motor predeterminado. TinyASR usa la CPU y requiere una descarga de unos 77 MB.
+- Activa «Transcripción en vivo» con cualquiera de los dos motores para ver el texto mientras hablas. El texto puede cambiar hasta que termines la frase. KanniChan traduce cada frase completa en segundo plano mientras sigue escuchando.
+
+### Cambiado
+
+- La aplicación y OBS reciben los subtítulos en cuanto cambia el texto. Si llega la traducción de la frase anterior mientras sigues hablando, aparece junto a su original sin borrar la frase en curso.
+
 ## [0.5.0] - 2026-12-11
 
 ### Cambiado
@@ -55,6 +66,7 @@ Todos los cambios importantes de KanniChan se anotan aquí. El formato sigue
 - Interfaz en español, inglés y japonés según el idioma del sistema.
 - Versiones para Windows con NVIDIA (CUDA) y AMD (Vulkan). El runtime de CUDA se descarga desde NVIDIA en vez de ir incluido.
 
+[0.6.0]: https://github.com/CrawKatt/KanniChan/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/CrawKatt/KanniChan/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/CrawKatt/KanniChan/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...v0.3.0

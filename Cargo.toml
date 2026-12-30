@@ -1,6 +1,6 @@
 [package]
 name = "kannichan"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 license = "MIT"
 
@@ -16,6 +16,7 @@ sevenz-rust2 = "0.24"
 sha2 = "0.10"
 sys-locale = "0.3.2"
 tar = "0.4"
+tinyasr = { git = "https://github.com/dkaraush/tinyasr" }
 ureq = { version = "3", features = ["json"] }
 whisper-rs = "0.16"
 zip = { version = "9.4.1", default-features = false, features = ["deflate"] }
@@ -30,3 +31,7 @@ default = ["cuda"]
 cuda = ["whisper-rs/cuda"]
 # Whisper on AMD (or any Vulkan) GPUs; the Windows installer also adds Ollama's ROCm runtime.
 vulkan = ["whisper-rs/vulkan"]
+
+# TinyASR runs inference in Rust, including when launching from the IDE.
+[profile.dev.package.tinyasr]
+opt-level = 3

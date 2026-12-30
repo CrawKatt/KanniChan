@@ -36,10 +36,11 @@
   }
 
   #subtitle {
-    transition: opacity 400ms;
+    transition: opacity 80ms;
   }
 
   #subtitle.hidden {
+    transition-duration: 400ms;
     opacity: 0;
   }
 
@@ -67,6 +68,7 @@
 <div id="subtitle" class="hidden">
   <div class="original"></div>
   <div class="translation"></div>
+  <div class="original partial"></div>
 </div>
 
 <script>
@@ -77,6 +79,7 @@
   const original = subtitle.querySelector(".original");
   const translation = subtitle.querySelector(".translation");
 
+  const partial = subtitle.querySelector(".partial");
   let shownId = 0;
   let hideTimer = null;
 
@@ -116,32 +119,22 @@
     document.body.classList.toggle("no-furigana", !style.furigana);
   }
 
-  async function poll() {
-    try {
-      const response = await fetch("/subtitle", { cache: "no-store" });
-      const message = await response.json();
+  const events = new EventSource("/events");
+  events.onopen = () => { shownId = 0; };
+  events.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    applyStyle(message.style);
+    if (message.id === shownId || !message.original) return;
+    shownId = message.id;
 
-      applyStyle(message.style);
+    render(original, message.original);
+    render(translation, message.translation);
+    render(partial, message.partial);
 
-      if (message.id !== shownId && message.original) {
-        shownId = message.id;
-
-        render(original, message.original);
-        render(translation, message.translation);
-
-        subtitle.classList.remove("hidden");
-
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(() => subtitle.classList.add("hidden"), VISIBLE_SECONDS * 1000);
-      }
-    } catch {
-      // The app is closed or restarting; keep trying quietly.
-    }
-
-    setTimeout(poll, 300);
-  }
-
-  poll();
+    subtitle.classList.remove("hidden");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => subtitle.classList.add("hidden"), VISIBLE_SECONDS * 1000);
+  };
 </script>
 </body>
 </html>

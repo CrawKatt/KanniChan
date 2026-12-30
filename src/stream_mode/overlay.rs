@@ -1,59 +1,69 @@
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
 use crate::app::preferences::Preferences;
-use crate::stream_mode::streamer::Subtitle;
+use crate::stream_mode::streamer::Captions;
 use crate::translate_mode::translate::Translation;
 
 const ADDRESS: &str = "127.0.0.1:7878";
 const PAGE: &str = include_str!("../../assets/overlay.html");
 
+struct Feed {
+    latest: Mutex<Value>,
+    changed: Condvar,
+}
+
 pub struct Overlay {
-    latest: Arc<Mutex<Value>>,
+    feed: Arc<Feed>,
     next_id: u64,
 }
 
 impl Overlay {
     pub fn start() -> Result<Self, String> {
-        let listener = TcpListener::bind(ADDRESS)
-            .map_err(|error| t!("error.overlay_port", address = ADDRESS, error = error).to_string())?;
+        let listener = TcpListener::bind(ADDRESS).map_err(|error| {
+            t!("error.overlay_port", address = ADDRESS, error = error).to_string()
+        })?;
 
-        let latest = Arc::new(Mutex::new(json!({ "id": 0 })));
-        let shared_latest = latest.clone();
+        let feed = Arc::new(Feed {
+            latest: Mutex::new(json!({ "id": 0 })),
+            changed: Condvar::new(),
+        });
+        let shared = feed.clone();
 
         thread::spawn(move || {
             for connection in listener.incoming().flatten() {
-                let _ = respond(connection, &shared_latest);
+                let _ = respond(connection, &shared);
             }
         });
 
-        Ok(Self { latest, next_id: 1 })
+        Ok(Self { feed, next_id: 1 })
     }
 
     pub fn url() -> String {
         format!("http://{ADDRESS}")
     }
 
-    pub fn show(&mut self, subtitle: &Subtitle) {
-        let translation = match &subtitle.translation {
-            Ok(translation) => lines_json(translation),
-            Err(_) => json!([]),
-        };
-
+    pub fn show(&mut self, captions: &Captions) {
+        let subtitle = captions.subtitle.as_ref();
+        let original = subtitle.map(|s| &s.original).or(captions.partial.as_ref());
+        let translation = subtitle.and_then(|s| s.translation.as_ref().ok());
+        let partial = subtitle.and(captions.partial.as_ref());
+        let lines = |text: Option<&Translation>| text.map(lines_json).unwrap_or_else(|| json!([]));
         let message = json!({
             "id": self.next_id,
-            "original": lines_json(&subtitle.original),
-            "translation": translation,
+            "original": lines(original),
+            "translation": lines(translation),
+            "partial": lines(partial),
         });
-
         self.next_id += 1;
-
-        if let Ok(mut latest) = self.latest.lock() {
+        if let Ok(mut latest) = self.feed.latest.lock() {
             *latest = message;
+            self.feed.changed.notify_all();
         }
     }
 }
@@ -76,7 +86,32 @@ fn lines_json(text: &Translation) -> Value {
     }
 }
 
-fn respond(connection: TcpStream, latest: &Mutex<Value>) -> std::io::Result<()> {
+fn stream(mut connection: TcpStream, feed: &Feed) -> std::io::Result<()> {
+    connection.set_write_timeout(Some(Duration::from_secs(2)))?;
+    connection.set_nodelay(true)?;
+    connection.write_all(
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+    )?;
+    let mut shown = None;
+    loop {
+        let latest = feed.latest.lock().unwrap_or_else(|err| err.into_inner());
+        let (latest, _) = feed
+            .changed
+            .wait_timeout_while(latest, Duration::from_secs(1), |msg| {
+                shown.is_some() && msg["id"].as_u64() == shown
+            })
+            .unwrap_or_else(|err| err.into_inner());
+        let mut message = latest.clone();
+        drop(latest);
+        shown = message["id"].as_u64();
+        // Refresh styling even during silence, without restarting the subtitle timer.
+        message["style"] = Preferences::load().subtitle_style.to_json();
+        connection.write_all(format!("data: {message}\n\n").as_bytes())?;
+    }
+}
+
+fn respond(connection: TcpStream, feed: &Arc<Feed>) -> std::io::Result<()> {
+    connection.set_read_timeout(Some(Duration::from_secs(2)))?;
     let mut reader = BufReader::new(&connection);
 
     let mut request_line = String::new();
@@ -92,8 +127,17 @@ fn respond(connection: TcpStream, latest: &Mutex<Value>) -> std::io::Result<()> 
     let (status, content_type, body) = match path {
         "/" => ("200 OK", "text/html; charset=utf-8", PAGE.to_string()),
 
+        "/events" => {
+            let feed = feed.clone();
+            thread::Builder::new().spawn(move || {
+                let _ = stream(connection, &feed);
+            })?;
+            return Ok(());
+        }
+
         "/subtitle" => {
-            let mut subtitle = latest
+            let mut subtitle = feed
+                .latest
                 .lock()
                 .map(|latest| latest.clone())
                 .unwrap_or_default();

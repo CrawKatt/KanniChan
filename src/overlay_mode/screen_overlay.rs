@@ -7,7 +7,7 @@ use gpui_kit::*;
 
 use crate::app::preferences::Preferences;
 use crate::language::furigana::Segment;
-use crate::stream_mode::streamer::Subtitle;
+use crate::stream_mode::streamer::Captions;
 use crate::stream_mode::subtitle_style::SubtitleStyle;
 use crate::translate_mode::translate::Translation;
 
@@ -29,9 +29,9 @@ const OUTLINE_DIRECTIONS: [(f32, f32); 8] = [
 ];
 
 pub struct ScreenOverlay {
-    subtitle: Option<Subtitle>,
+    content: Captions,
     style: SubtitleStyle,
-    shown: u64,
+    hide_timer: Option<Task<()>>,
 }
 
 pub fn screens(cx: &App) -> Vec<Rc<dyn PlatformDisplay>> {
@@ -40,7 +40,9 @@ pub fn screens(cx: &App) -> Vec<Rc<dyn PlatformDisplay>> {
     screens.sort_by(|a, b| {
         let (a, b) = (a.bounds().origin, b.bounds().origin);
 
-        (a.y, a.x).partial_cmp(&(b.y, b.x)).unwrap_or(Ordering::Equal)
+        (a.y, a.x)
+            .partial_cmp(&(b.y, b.x))
+            .unwrap_or(Ordering::Equal)
     });
 
     screens
@@ -94,7 +96,10 @@ impl ScreenOverlay {
         let screen = display.bounds();
         let height = screen.size.height * SCREEN_HEIGHT_FRACTION;
         let bounds = Bounds::new(
-            point(screen.origin.x, screen.origin.y + screen.size.height - height),
+            point(
+                screen.origin.x,
+                screen.origin.y + screen.size.height - height,
+            ),
             size(screen.size.width, height),
         );
 
@@ -116,32 +121,26 @@ impl ScreenOverlay {
             ignore_mouse(window);
 
             cx.new(|_| Self {
-                subtitle: None,
+                content: Captions::default(),
                 style: Preferences::load().subtitle_style,
-                shown: 0,
+                hide_timer: None,
             })
         })
         .map_err(|error| t!("error.screen_overlay", error = error).to_string())
     }
 
-    pub fn show(&mut self, subtitle: Subtitle, cx: &mut Context<Self>) {
+    pub fn show(&mut self, content: Captions, cx: &mut Context<Self>) {
         self.style = Preferences::load().subtitle_style;
-        self.subtitle = Some(subtitle);
-        self.shown += 1;
+        self.content = content;
 
-        let shown = self.shown;
-
-        cx.spawn(async move |this, cx| {
+        self.hide_timer = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(VISIBLE_TIME).await;
 
             let _ = this.update(cx, |overlay, cx| {
-                if overlay.shown == shown {
-                    overlay.subtitle = None;
-                    cx.notify();
-                }
+                overlay.content = Captions::default();
+                cx.notify();
             });
-        })
-        .detach();
+        }));
 
         cx.notify();
     }
@@ -269,11 +268,7 @@ fn ruby_line(line: &[Segment], text_size: f32, furigana: bool) -> Div {
             .child(segment.text.clone())
     });
 
-    div()
-        .flex()
-        .flex_wrap()
-        .justify_center()
-        .children(segments)
+    div().flex().flex_wrap().justify_center().children(segments)
 }
 
 impl Render for ScreenOverlay {
@@ -288,26 +283,26 @@ impl Render for ScreenOverlay {
             .pb(window.viewport_size().height * BOTTOM_MARGIN_FRACTION / SCREEN_HEIGHT_FRACTION)
             .font_family(cx.theme().font_family.clone());
 
-        let Some(subtitle) = &self.subtitle else {
-            return page;
-        };
-
         let style = self.style;
         let original_size = style.font_size as f32;
         let translation_size = original_size * TRANSLATION_SCALE;
 
-        let original = outlined(
-            |color| subtitle_text(&subtitle.original, original_size, color, style.furigana),
-            style,
-        );
-
-        let translation = subtitle.translation.as_ref().ok().map(|translation| {
+        let line = |text: &Translation, size| {
             outlined(
-                |color| subtitle_text(translation, translation_size, color, style.furigana),
+                |color| subtitle_text(text, size, color, style.furigana),
                 style,
             )
-        });
-
-        page.child(original).children(translation)
+        };
+        let mut page = page;
+        if let Some(subtitle) = &self.content.subtitle {
+            page = page.child(line(&subtitle.original, original_size));
+            if let Ok(translation) = &subtitle.translation {
+                page = page.child(line(translation, translation_size));
+            }
+        }
+        if let Some(partial) = &self.content.partial {
+            page = page.child(line(partial, original_size));
+        }
+        page
     }
 }

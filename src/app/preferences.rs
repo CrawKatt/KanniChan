@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::app::paths::{APP_FOLDER, config_dir};
 use crate::stream_mode::subtitle_style::SubtitleStyle;
-use crate::stream_mode::whisper_settings::WhisperSettings;
+use crate::stream_mode::whisper_settings::{SpeechEngine, WhisperSettings};
 use crate::translate_mode::model::TranslationModel;
 
 /// 四国めたん (ノーマル), a clear neutral voice.
@@ -15,6 +15,7 @@ const DEFAULT_VOICEVOX_SPEAKER: u32 = 2;
 pub struct Preferences {
     pub translation_model: TranslationModel,
     pub voicevox_speaker: u32,
+    pub speech_engine: SpeechEngine,
     pub whisper: WhisperSettings,
     pub subtitle_style: SubtitleStyle,
     pub install_dir: Option<PathBuf>,
@@ -26,6 +27,7 @@ impl Default for Preferences {
         Self {
             translation_model: TranslationModel::default(),
             voicevox_speaker: DEFAULT_VOICEVOX_SPEAKER,
+            speech_engine: SpeechEngine::default(),
             whisper: WhisperSettings::default(),
             subtitle_style: SubtitleStyle::default(),
             install_dir: None,
@@ -55,9 +57,15 @@ impl Preferences {
             .map(|speaker| speaker as u32)
             .unwrap_or(DEFAULT_VOICEVOX_SPEAKER);
 
+        let speech_engine = saved["speech_engine"]
+            .as_str()
+            .and_then(SpeechEngine::from_id)
+            .unwrap_or_default();
+
         Self {
             translation_model,
             voicevox_speaker,
+            speech_engine,
             whisper: WhisperSettings::from_json(&saved["whisper"]),
             subtitle_style: SubtitleStyle::from_json(&saved["subtitle_style"]),
             install_dir: saved["install_dir"].as_str().map(PathBuf::from),
@@ -76,6 +84,7 @@ impl Preferences {
         let saved = json!({
             "translation_model": self.translation_model.id(),
             "voicevox_speaker": self.voicevox_speaker,
+            "speech_engine": self.speech_engine.id(),
             "whisper": self.whisper.to_json(),
             "subtitle_style": self.subtitle_style.to_json(),
             "install_dir": self.install_dir,

@@ -90,9 +90,9 @@ streamer.status_off:
   es: "Micrófono apagado"
   ja: "マイクオフ"
 streamer.status_loading:
-  en: "Loading Whisper…"
-  es: "Cargando Whisper…"
-  ja: "Whisperを読み込み中…"
+  en: "Loading %{engine}…"
+  es: "Cargando %{engine}…"
+  ja: "%{engine}を読み込み中…"
 streamer.status_listening:
   en: "Listening"
   es: "Escuchando"
@@ -218,9 +218,13 @@ component.model_purpose:
   es: "El traductor español ⇄ japonés."
   ja: "スペイン語 ⇄ 日本語の翻訳エンジンです。"
 component.whisper_purpose:
-  en: "Recognizes your voice in Streamer mode."
-  es: "Reconoce tu voz en el Modo Streamer."
-  ja: "配信モードであなたの声を認識します。"
+  en: "Recognizes your voice in Streamer and Overlay modes."
+  es: "Reconoce tu voz en los modos Streamer y Overlay."
+  ja: "配信モードとオーバーレイモードであなたの声を認識します。"
+component.tinyasr_purpose:
+  en: "Recognizes your voice in Streamer and Overlay modes."
+  es: "Reconoce tu voz en los modos Streamer y Overlay."
+  ja: "配信モードとオーバーレイモードであなたの声を認識します。"
 component.voicevox_purpose:
   en: "Reads Japanese aloud."
   es: "Lee en voz alta el japonés."
@@ -251,6 +255,10 @@ size.whisper_cuda:
   en: "1 GB"
   es: "1 GB"
   ja: "1 GB"
+size.tinyasr:
+  en: "77 MB"
+  es: "77 MB"
+  ja: "77 MB"
 size.voicevox:
   en: "1.9 GB"
   es: "1,9 GB"
@@ -356,17 +364,33 @@ subtitle.reset:
   es: "Restablecer valores"
   ja: "初期値に戻す"
 settings.whisper_title:
-  en: "Speech recognition (Whisper)"
-  es: "Reconocimiento de voz (Whisper)"
-  ja: "音声認識（Whisper）"
+  en: "Speech recognition"
+  es: "Reconocimiento de voz"
+  ja: "音声認識"
+whisper.engine:
+  en: "Recognition engine"
+  es: "Motor de reconocimiento"
+  ja: "認識エンジン"
+whisper.engine_help:
+  en: "Whisper offers higher accuracy using your GPU (or CPU). TinyASR is much lighter and runs on the CPU."
+  es: "Whisper ofrece mayor precisión usando la GPU (o CPU). TinyASR es mucho más ligero y funciona en CPU."
+  ja: "WhisperはGPU（またはCPU）を使い高精度です。TinyASRははるかに軽量でCPUで動作します。"
+whisper.live_transcription:
+  en: "Live transcription (streaming)"
+  es: "Transcripción en vivo (streaming)"
+  ja: "リアルタイム文字起こし（ストリーミング）"
+whisper.live_transcription_help:
+  en: "Whisper and TinyASR show text as you speak in Streamer and Overlay modes. The text may change until you finish the sentence, when it gets translated."
+  es: "Whisper y TinyASR muestran el texto mientras hablas en los modos Streamer y Overlay. El texto puede cambiar hasta que termines la frase y se traduzca."
+  ja: "WhisperとTinyASRのどちらでも、配信・オーバーレイモードで話しながら文字起こしを表示します。文が確定するまで内容が変わることがあり、確定後に翻訳します。"
 whisper.language:
   en: "Your voice's language"
   es: "Idioma de tu voz"
   ja: "話す言語"
 whisper.language_help:
-  en: "If you always speak the same language, pick it: Whisper skips detecting it and does half the work per sentence."
-  es: "Si siempre hablas el mismo idioma, elígelo: Whisper no tiene que detectarlo y hace la mitad de trabajo por frase."
-  ja: "いつも同じ言語で話すなら選んでください。Whisperが言語を判定しなくて済み、1文あたりの処理が半分になります。"
+  en: "If you always speak the same language, pick it to skip automatic language detection."
+  es: "Si siempre hablas el mismo idioma, selecciónalo para omitir la detección automática."
+  ja: "いつも同じ言語で話すなら選んでください。自動言語判定を省略できます。"
 whisper.language_auto:
   en: "Automatic"
   es: "Automático"
@@ -392,9 +416,9 @@ whisper.voice_threshold:
   es: "Detección de voz"
   ja: "音声検出"
 whisper.voice_threshold_help:
-  en: "How sure it must be that a sound is a human voice. Raise it if claps or knocks become text."
-  es: "Qué tan seguro debe estar de que un sonido es voz humana. Súbelo si aplausos o golpes se convierten en texto."
-  ja: "音が人の声だと判断する確かさ。拍手や物音が文字になるなら上げてください。"
+  en: "How sure Whisper must be that a sound is a human voice. Raise it if claps or knocks become text."
+  es: "Qué tan seguro debe estar Whisper de que un sonido es voz humana. Súbelo si aplausos o golpes se convierten en texto."
+  ja: "Whisperが音を人の声だと判断する確かさ。拍手や物音が文字になるなら上げてください。"
 whisper.end_of_speech_ms:
   en: "Pause that ends a sentence (ms)"
   es: "Pausa que cierra la frase (ms)"
@@ -424,9 +448,9 @@ whisper.threads:
   es: "Hilos de CPU"
   ja: "CPUスレッド数"
 whisper.threads_help:
-  en: "Threads Whisper uses. More is faster on the CPU, but leaves less for your game or stream."
-  es: "Hilos que usa Whisper. Más es más rápido en CPU, pero deja menos para tu juego o directo."
-  ja: "Whisperが使うスレッド数です。多いほどCPUでは速くなりますが、ゲームや配信に回る分が減ります。"
+  en: "CPU threads used for recognition. More is faster on the CPU, but leaves less for your game or stream."
+  es: "Hilos de CPU usados para el reconocimiento. Más es más rápido en CPU, pero deja menos para tu juego o directo."
+  ja: "音声認識に使うCPUスレッド数です。多いほどCPUでは速くなりますが、ゲームや配信に回る分が減ります。"
 whisper.beam_size:
   en: "Beam size"
   es: "Tamaño de haz"
@@ -597,6 +621,14 @@ error.whisper_failed:
   en: "Whisper failed: %{error}"
   es: "Whisper falló: %{error}"
   ja: "Whisperが失敗しました: %{error}"
+error.tinyasr_load:
+  en: "Could not load TinyASR from %{path}: %{error}"
+  es: "No se pudo cargar TinyASR desde %{path}: %{error}"
+  ja: "%{path} からTinyASRを読み込めませんでした: %{error}"
+error.tinyasr_failed:
+  en: "TinyASR failed: %{error}"
+  es: "TinyASR falló: %{error}"
+  ja: "TinyASRが失敗しました: %{error}"
 error.mic_stopped:
   en: "The microphone stopped sending audio"
   es: "El micrófono dejó de enviar audio"

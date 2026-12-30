@@ -1,12 +1,13 @@
-use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::radio::{Radio, RadioGroup};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
+use gpui_kit::component::switch::Switch;
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::*;
 
 use crate::app::preferences::Preferences;
 use crate::app::widgets::SECONDARY_TEXT_SIZE;
-use crate::stream_mode::whisper_settings::{Field, SpeechLanguage, WhisperSettings};
+use crate::stream_mode::whisper_settings::{Field, SpeechEngine, SpeechLanguage, WhisperSettings};
 
 const DESCRIPTION_TEXT_SIZE: f32 = 15.;
 const SLIDER_WIDTH: f32 = 220.;
@@ -14,6 +15,7 @@ const VALUE_WIDTH: f32 = 70.;
 
 pub struct WhisperSection {
     sliders: Vec<(Field, Entity<SliderState>)>,
+    engine: SpeechEngine,
     settings: WhisperSettings,
     error: Option<String>,
 }
@@ -32,7 +34,9 @@ fn format_value(field: Field, settings: &WhisperSettings) -> String {
 
 impl WhisperSection {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let settings = Preferences::load().whisper;
+        let preferences = Preferences::load();
+        let engine = preferences.speech_engine;
+        let settings = preferences.whisper;
 
         let sliders = Field::ALL
             .into_iter()
@@ -66,6 +70,7 @@ impl WhisperSection {
 
         Self {
             sliders,
+            engine,
             settings,
             error: None,
         }
@@ -73,10 +78,18 @@ impl WhisperSection {
 
     fn save(&mut self, cx: &mut Context<Self>) {
         let mut preferences = Preferences::load();
+        preferences.speech_engine = self.engine;
         preferences.whisper = self.settings;
 
         self.error = preferences.save().err();
         cx.notify();
+    }
+
+    fn select_engine(&mut self, index: usize, cx: &mut Context<Self>) {
+        if let Some(engine) = SpeechEngine::ALL.get(index) {
+            self.engine = *engine;
+            self.save(cx);
+        }
     }
 
     fn reset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -96,6 +109,83 @@ impl WhisperSection {
             self.settings.language = *language;
             self.save(cx);
         }
+    }
+
+    fn set_live_transcription(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.settings.live_transcription = enabled;
+        self.save(cx);
+    }
+
+    fn render_live_transcription_row(&self, muted: Hsla, cx: &mut Context<Self>) -> Div {
+        let text = div()
+            .flex()
+            .flex_1()
+            .flex_col()
+            .gap_1()
+            .min_w_0()
+            .child(t!("whisper.live_transcription").to_string())
+            .child(
+                div()
+                    .text_size(px(DESCRIPTION_TEXT_SIZE))
+                    .text_color(muted)
+                    .child(t!("whisper.live_transcription_help").to_string()),
+            );
+
+        let toggle = Switch::new("live-transcription")
+            .checked(self.settings.live_transcription)
+            .accessibility_label(t!("whisper.live_transcription").to_string())
+            .on_click(
+                cx.listener(|section, checked: &bool, _, cx| {
+                    section.set_live_transcription(*checked, cx)
+                }),
+            );
+
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap_6()
+            .child(text)
+            .child(div().flex().items_center().flex_shrink_0().child(toggle))
+    }
+
+    fn render_engine_row(&self, muted: Hsla, cx: &mut Context<Self>) -> Div {
+        let text = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .min_w_0()
+            .child(t!("whisper.engine").to_string())
+            .child(
+                div()
+                    .text_size(px(DESCRIPTION_TEXT_SIZE))
+                    .text_color(muted)
+                    .child(t!("whisper.engine_help").to_string()),
+            );
+
+        let selected = SpeechEngine::ALL
+            .iter()
+            .position(|engine| *engine == self.engine);
+
+        let options = SpeechEngine::ALL.iter().map(|engine| {
+            let id = engine.id();
+
+            Radio::new(SharedString::from(format!("speech-engine-{id}")))
+                .label(engine.display_name())
+        });
+
+        let picker = RadioGroup::horizontal("speech-engine")
+            .selected_index(selected)
+            .children(options)
+            .on_change(cx.listener(|section, index: &usize, _, cx| section.select_engine(*index, cx)));
+
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap_6()
+            .child(text)
+            .child(div().flex_shrink_0().child(picker))
     }
 
     fn render_language_row(&self, muted: Hsla, cx: &mut Context<Self>) -> Div {
@@ -185,11 +275,14 @@ impl Render for WhisperSection {
         let muted = cx.theme().muted_foreground;
         let danger = cx.theme().danger;
 
+        let engine_row = self.render_engine_row(muted, cx);
+        let live_transcription_row = self.render_live_transcription_row(muted, cx);
         let language_row = self.render_language_row(muted, cx);
 
         let rows: Vec<Div> = self
             .sliders
             .iter()
+            .filter(|(field, _)| field.applies_to(self.engine))
             .map(|(field, slider)| self.render_row(*field, slider, muted))
             .collect();
 
@@ -211,6 +304,8 @@ impl Render for WhisperSection {
             .flex_col()
             .gap_4()
             .text_size(px(SECONDARY_TEXT_SIZE))
+            .child(engine_row)
+            .child(live_transcription_row)
             .child(language_row)
             .children(rows)
             .child(footer)

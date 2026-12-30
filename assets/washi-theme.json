@@ -22,7 +22,9 @@
         "primary.active.background": "#8F2B1B",
         "primary.foreground": "#FFFFFF",
         "danger.background": "#9E2A1A",
-        "selection.background": "#B83A2533"
+        "selection.background": "#B83A2533",
+        "switch.background": "#BDB1A0",
+        "switch.thumb.background": "#FFFFFF"
       }
     },
     {
@@ -46,7 +48,9 @@
         "primary.active.background": "#A33220",
         "primary.foreground": "#FFFFFF",
         "danger.background": "#F07A66",
-        "selection.background": "#D9573F44"
+        "selection.background": "#D9573F44",
+        "switch.background": "#4F463E",
+        "switch.thumb.background": "#ECE4D6"
       }
     }
   ]

@@ -6,6 +6,17 @@ KanniChanの主な変更はすべてここに記録します。書式は
 [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョン番号は
 [セマンティック バージョニング](https://semver.org/lang/ja/) に従います。
 
+## [0.6.0] - 2026-12-30
+
+### 追加
+
+- 配信モードとオーバーレイモードで使う音声認識エンジンを、設定でWhisperとTinyASRから選べるようになりました。初期設定は引き続きWhisperです。TinyASRはCPUで動作し、設定からインストールできます。ダウンロード容量は約77 MBです。
+- どちらのエンジンでも「リアルタイム文字起こし」をオンにすると、話している途中から字幕が表示されます。文が確定するまで表示内容が変わることがあります。文が確定すると、音声認識を続けながらバックグラウンドで翻訳します。
+
+### 変更
+
+- 字幕の内容が変わると、すぐにアプリとOBSに反映されます。次の文を話し始めてから前の文の翻訳が届いた場合も、話している途中の字幕を消さずに前の文の原文と訳文を一緒に表示します。
+
 ## [0.5.0] - 2026-12-11
 
 ### 変更
@@ -55,6 +66,7 @@ KanniChanの主な変更はすべてここに記録します。書式は
 - システムの言語に合わせたスペイン語・英語・日本語のインターフェース。
 - Windows版はNVIDIA（CUDA）とAMD（Vulkan）の2種類。CUDAランタイムは同梱せず、NVIDIAからダウンロードします。
 
+[0.6.0]: https://github.com/CrawKatt/KanniChan/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/CrawKatt/KanniChan/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/CrawKatt/KanniChan/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CrawKatt/KanniChan/compare/v0.2.0...v0.3.0

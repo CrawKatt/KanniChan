@@ -1,5 +1,40 @@
 use serde_json::{Value, json};
 
+use crate::app::preferences::Preferences;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum SpeechEngine {
+    #[default]
+    Whisper,
+    TinyAsr,
+}
+
+impl SpeechEngine {
+    pub const ALL: [SpeechEngine; 2] = [SpeechEngine::Whisper, SpeechEngine::TinyAsr];
+
+    pub fn selected() -> Self {
+        Preferences::load().speech_engine
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            SpeechEngine::Whisper => "whisper",
+            SpeechEngine::TinyAsr => "tinyasr",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|engine| engine.id() == id)
+    }
+
+    pub fn display_name(self) -> &'static str {
+        match self {
+            SpeechEngine::Whisper => "Whisper",
+            SpeechEngine::TinyAsr => "TinyASR",
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct WhisperSettings {
     pub speech_threshold: f64,
@@ -10,6 +45,7 @@ pub struct WhisperSettings {
     pub threads: f64,
     pub beam_size: f64,
     pub language: SpeechLanguage,
+    pub live_transcription: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -51,6 +87,7 @@ impl Default for WhisperSettings {
             threads: 4.,
             beam_size: 1.,
             language: SpeechLanguage::Auto,
+            live_transcription: false,
         }
     }
 }
@@ -76,6 +113,13 @@ impl Field {
         Field::Threads,
         Field::BeamSize,
     ];
+
+    pub fn applies_to(self, engine: SpeechEngine) -> bool {
+        match self {
+            Field::VoiceThreshold => engine == SpeechEngine::Whisper,
+            _ => true,
+        }
+    }
 
     pub fn key(self) -> &'static str {
         match self {
@@ -164,6 +208,10 @@ impl WhisperSettings {
             .and_then(SpeechLanguage::from_id)
             .unwrap_or_default();
 
+        settings.live_transcription = saved["live_transcription"]
+            .as_bool()
+            .unwrap_or(settings.live_transcription);
+
         settings
     }
 
@@ -175,6 +223,7 @@ impl WhisperSettings {
         }
 
         saved["language"] = json!(self.language.id());
+        saved["live_transcription"] = json!(self.live_transcription);
 
         saved
     }
@@ -193,13 +242,30 @@ mod tests {
         assert_eq!(settings.end_of_speech_ms, 950.);
 
         settings.language = SpeechLanguage::Japanese;
+        settings.live_transcription = true;
         assert_eq!(WhisperSettings::from_json(&settings.to_json()), settings);
 
-        let saved = json!({ "speech_threshold": 9.0, "beam_size": "five", "language": "fr" });
+        let saved = json!({
+            "speech_threshold": 9.0,
+            "beam_size": "five",
+            "language": "fr",
+            "live_transcription": "yes",
+        });
         let loaded = WhisperSettings::from_json(&saved);
 
         assert_eq!(loaded.speech_threshold, 0.2);
         assert_eq!(loaded.beam_size, WhisperSettings::default().beam_size);
         assert_eq!(loaded.language, SpeechLanguage::Auto);
+        assert!(!loaded.live_transcription);
+    }
+
+    #[test]
+    fn speech_engine_ids_round_trip_and_voice_threshold_is_whisper_only() {
+        for engine in SpeechEngine::ALL {
+            assert_eq!(SpeechEngine::from_id(engine.id()), Some(engine));
+        }
+        assert_eq!(SpeechEngine::from_id("unknown"), None);
+        assert!(Field::VoiceThreshold.applies_to(SpeechEngine::Whisper));
+        assert!(!Field::VoiceThreshold.applies_to(SpeechEngine::TinyAsr));
     }
 }
