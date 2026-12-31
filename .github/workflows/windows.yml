@@ -81,6 +81,7 @@ jobs:
         if: matrix.gpu == 'amd'
         uses: jakoch/install-vulkan-sdk-action@v1.8.1
         with:
+          vulkan_version: "1.4.363.1"
           install_runtime: true
           cache: true
           stripdown: true
